@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework Guide – Demo Web Shop UI and API Tests</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368;
+    --border: #e2e2de; --accent: #1f5fbf; --accent-soft: #e8f0fc;
+    --code-bg: #f1f1ee; --code-text: #24292f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618; --surface: #1f1f22; --text: #e8e8ea; --muted: #a1a1a8;
+      --border: #333338; --accent: #7aa7f0; --accent-soft: #1e2a3d;
+      --code-bg: #2a2a2e; --code-text: #e6e6e6;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .layout { display: flex; max-width: 1180px; margin: 0 auto; gap: 32px; padding: 32px 24px 64px; }
+  nav {
+    position: sticky; top: 24px; align-self: flex-start; width: 230px; flex-shrink: 0;
+    font-size: 14px; border-left: 2px solid var(--border); padding-left: 16px;
+  }
+  nav p { margin: 0 0 8px; font-weight: 600; color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: .06em; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  nav a:hover { color: var(--accent); }
+  main { flex: 1; min-width: 0; }
+  header { margin-bottom: 32px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  .subtitle { color: var(--muted); margin: 0; }
+  section {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 24px 28px; margin-bottom: 24px;
+  }
+  h2 { font-size: 21px; margin: 0 0 14px; }
+  h3 { font-size: 17px; margin: 26px 0 8px; }
+  h3 code { font-size: 15px; }
+  p, ul, ol { margin: 0 0 12px; }
+  li { margin-bottom: 4px; }
+  code {
+    font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 0.88em;
+    background: var(--code-bg); color: var(--code-text); padding: 1px 5px; border-radius: 4px;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 0 0 14px;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 14px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td:first-child { white-space: nowrap; }
+  .note {
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0;
+  }
+  ol.steps li { margin-bottom: 8px; }
+  .speech h3 { color: var(--accent); }
+  .stage { color: var(--muted); font-style: italic; font-size: 14px; display: block; margin: 0 0 12px; }
+  .speech .meta { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; padding: 20px 16px 48px; }
+    nav { position: static; width: auto; border-left: none; padding-left: 0; }
+    section { padding: 18px 16px; }
+    td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <p>Contents</p>
+    <a href="#big-picture">1. The big picture</a>
+    <a href="#root">2. The root folder</a>
+    <a href="#code">3. src/test/java – the code</a>
+    <a href="#resources">4. src/test/resources</a>
+    <a href="#life">5. The life of one test</a>
+    <a href="#where">6. Where to change what</a>
+    <a href="#reading">7. Reading order</a>
+    <a href="#speech">8. Presentation speech</a>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Framework Guide</h1>
+      <p class="subtitle">Demo Web Shop UI and API test automation – Java, Selenium WebDriver, REST Assured, TestNG, Page Object Model.
+        Explained from the top down, as if you are seeing the framework for the first time.</p>
+    </header>
+
+    <section id="big-picture">
+      <h2>1. The big picture</h2>
+      <p>An automated test is a piece of Java code that drives a real browser the way a person would –
+        it clicks, types and reads text – and then checks that what the page shows is what we expect.</p>
+      <p>The framework splits that work into layers, so that every piece of knowledge lives in exactly one place:</p>
+<pre><code>tests     →  WHAT we check          ("the wishlist is empty after removing the product")
+flows     →  common journeys        ("add a product to the wishlist and open it")
+pages     →  HOW each page works    (where the Remove checkbox is, how to click Update)
+helpers   →  HOW to act safely      (wait until the element is visible, then click)
+Selenium  →  talks to the browser</code></pre>
+      <p>The API tests skip the browser: they send the same requests that the pages of the shop send in the background,
+        and check the answers. They have two layers of their own:</p>
+<pre><code>tests.api     →  WHAT we check             ("a guest cannot vote in the poll")
+api           →  HOW each request works    (its path, its parameters, where the message is in the answer)
+REST Assured  →  sends the HTTP requests</code></pre>
+      <p>Data (product names, expected messages) and settings (which browser, which URL) are kept
+        outside the code, in XML files.</p>
+    </section>
+
+    <section id="root">
+      <h2>2. The root folder</h2>
+      <table>
+        <tr><th>Item</th><th>What it is</th></tr>
+        <tr><td><code>pom.xml</code></td><td>The <strong>Maven</strong> build file. It lists the libraries the project needs
+          (Selenium, REST Assured, TestNG, Log4j, ChainTest) with their versions, the Java version (25) and which suite
+          <code>mvn test</code> runs. Maven downloads the libraries automatically.</td></tr>
+        <tr><td><code>Suites/</code></td><td><strong>TestNG suite files</strong> – lists of which tests to run and how.
+          <code>RegressionSuite.xml</code> runs all 61 tests, 5 test classes at the same time;
+          <code>SmokeSuite.xml</code> runs only the 13 tests tagged <code>smoke</code>, 2 classes at the same time;
+          <code>ApiSuite.xml</code> runs only the 24 API tests, 4 test methods at the same time.</td></tr>
+        <tr><td><code>docs/TestCases.xlsx</code></td><td>The <strong>manual test case specification</strong>: 61 cases (37 UI, 24 API) with steps,
+          data, expected results, and which Java test automates each one.</td></tr>
+        <tr><td><code>README.md</code></td><td>The project's front page on GitHub: description, structure, how to run,
+          design choices, status badge.</td></tr>
+        <tr><td><code>.github/workflows/tests.yml</code></td><td>The <strong>GitHub Actions</strong> pipeline. On every push GitHub
+          runs the smoke suite on its own machine with an invisible (headless) Chrome; the regression and API suites are started by hand.</td></tr>
+        <tr><td><code>.gitignore</code></td><td>Tells Git which files never go into the repository (<code>target</code>, IntelliJ settings).</td></tr>
+        <tr><td><code>target/</code></td><td><strong>Generated output</strong>, recreated on every run: compiled code, reports,
+          logs, screenshots. Never edit it; it is not in Git.</td></tr>
+        <tr><td><code>.idea/</code></td><td>IntelliJ's own settings for this project.</td></tr>
+      </table>
+    </section>
+
+    <section id="code">
+      <h2>3. <code>src/test/java</code> – the code</h2>
+      <p>All the code is under <code>src/test/java</code> because the whole project is a test project. Each folder is a
+        Java <strong>package</strong> – a group of related classes.</p>
+
+      <h3><code>tests</code> – the test classes</h3>
+      <p>One class per module: <code>RegisterTest</code>, <code>LoginTest</code>, <code>SearchTest</code>,
+        <code>CatalogueTest</code>, <code>CartTest</code>, <code>WishlistTest</code>, <code>CheckoutTest</code>.</p>
+      <ul>
+        <li>Each method marked <code>@Test</code> is one test case from the spreadsheet; the TC number is in its <code>description</code>.
+          In Java every test is written as a method – the <code>@Test</code> annotation is what makes TestNG run it as a test.</li>
+        <li>A test does three things: loads its data, performs steps through pages and flows, and checks the result with <code>Assert</code>.</li>
+        <li><code>groups = {"smoke", "regression"}</code> tags a test so that a suite can select it.</li>
+        <li>Every UI test class <code>extends TestBasePage</code>, which gives it a fresh browser.</li>
+      </ul>
+
+      <h3><code>tests.api</code> – the API test classes</h3>
+      <p><code>SearchApiTest</code>, <code>CartApiTest</code>, <code>WishlistApiTest</code>, <code>CommunityApiTest</code>
+        (newsletter and poll) and <code>CheckoutApiTest</code>. They are written like the UI tests, but
+        <code>extend ApiTestBase</code>, so no browser opens. Two of them use a <code>@DataProvider</code>: one method
+        runs several times, once for each invalid value.</p>
+
+      <h3><code>api</code> – the API client</h3>
+      <ul>
+        <li><code>ShopApiClient</code> does for the API what page objects do for the pages: it is the only class that knows
+          the paths and parameters. Each client keeps its own cookies, so a new client is a new guest with an empty cart.</li>
+        <li><code>ApiResponse</code> reads the answer: messages, header counters, prices, Sub-Total. It never asserts.</li>
+        <li><code>ApiUnavailableException</code> means that the shop could not be reached, or was temporarily down.</li>
+      </ul>
+      <div class="note">The shop answers with status 200 even when it refuses a request. That is why the API tests check the
+        content of the answer, not only the status code.</div>
+
+      <h3><code>shareddata</code> – the test setup (<code>TestBasePage</code>)</h3>
+      <p>The parent of all UI test classes. TestNG calls its methods automatically:</p>
+      <ul>
+        <li><code>@BeforeMethod</code> – before every test: start the browser and open the shop's home page.</li>
+        <li><code>@AfterMethod</code> – after every test: if the test failed, save a screenshot and attach it to the report; then close the browser.</li>
+        <li><code>@AfterSuite</code> – once at the end: merge the log files into one.</li>
+      </ul>
+      <p>The browser is kept in a <code>ThreadLocal</code>, so when tests run in parallel each thread has its own browser.</p>
+      <p><code>ApiTestBase</code> does the same for the API tests, with a new <code>ShopApiClient</code> instead of a browser.
+        If a test fails, it adds the last request and response to the report.</p>
+      <p><code>RetryOnConnectionError</code> runs an API test once more, but only if the shop could not be reached
+        (connection error, timeout, status 502, 503 or 504). A wrong answer is never retried, because a test that passes only
+        the second time would hide a real problem. Every retry is written in the log, and the first attempt is reported
+        as skipped.</p>
+
+      <h3><code>shareddata/browser</code> – starting the right browser</h3>
+      <p><code>BrowserFactory</code> reads which browser is configured and starts it. <code>ChromeServiceBrowser</code>,
+        <code>EdgeServiceBrowser</code> and <code>FirefoxServiceBrowser</code> contain each browser's start-up options
+        (maximised, or headless for CI). <code>BrowserService</code> is the interface – the shared "contract" – they all
+        implement, and <code>BrowserType</code> holds the allowed names. This is the <strong>Factory pattern</strong>:
+        the tests ask for "a browser" and do not care which one.</p>
+
+      <h3><code>pages</code> – the page objects</h3>
+      <p>The <strong>Page Object Model</strong>: one class per page of the shop (<code>RegisterPage</code>,
+        <code>CartPage</code>, <code>CheckoutPage</code>, …) plus components that appear on many pages
+        (<code>HeaderPage</code>, <code>NotificationBar</code>). Each class contains:</p>
+      <ul>
+        <li><strong>Locators</strong> – fields marked <code>@FindBy(id = "Email")</code> or <code>@FindBy(css = "...")</code>
+          that tell Selenium how to find each element.</li>
+        <li><strong>Actions</strong> – methods such as <code>login(email, password)</code> or <code>removeProduct(name)</code>.</li>
+        <li><strong>Readers</strong> – methods such as <code>getLoginError()</code> that return text for the test to check.
+          Pages never assert.</li>
+      </ul>
+      <p><code>BasePage</code> is the parent of all pages and initialises the <code>@FindBy</code> elements.</p>
+      <div class="note">If the shop changes a button, you fix one locator in one page class, and every test that uses it is fixed.</div>
+
+      <h3><code>flows</code> – shared user journeys (<code>ShopFlows</code>)</h3>
+      <p>Multi-page sequences that many tests need as a precondition: register a new user (and log out), open a
+        product page, add a product to the cart and open the cart, add a product to the wishlist and open it, start a
+        guest checkout. They are written once here instead of being copied into every test.</p>
+
+      <h3><code>objectdata</code> – data objects</h3>
+      <p>Plain classes (<code>RegisterObject</code>, <code>CartObject</code>, <code>CheckoutObject</code>, …) whose fields
+        mirror the XML test data: name, email, product, expected message. Tests write <code>data.getProductName()</code>
+        instead of raw strings.</p>
+
+      <h3><code>xmlreader</code> – loading test data (<code>XmlDataLoader</code>)</h3>
+      <p>Reads an XML file from <code>testData</code> and fills a data object. A tag is copied into the field with the
+        same name.</p>
+<pre><code>CartObject data = XmlDataLoader.loadDataSet("CartData.xml", "addToWishlist", CartObject.class);</code></pre>
+      <p><code>loadDataSet</code> returns a new object every time, so tests never share or overwrite each other's data.</p>
+
+      <h3><code>configutility</code> – settings</h3>
+      <p><code>ConfigurationReader</code> reads <code>GeneralConfiguration.xml</code> once (URL, browser, headless, wait time)
+        into a <code>Configuration</code> object. Values given on the command line (<code>-Dbrowser=edge</code>,
+        <code>-Dheadless=true</code>) override the file.</p>
+
+      <h3><code>helpermethods</code> – safe Selenium actions</h3>
+      <ul>
+        <li><code>HelperMethods</code> wraps every Selenium action with an <strong>explicit wait</strong>: it waits until
+          the element is visible or clickable, then acts. It also contains the special waits this site needed – a page
+          reload after a form submit, the checkout's background loading, browser alerts.</li>
+        <li><code>TestDataGenerator</code> creates unique emails (<code>dws.auto.xxxxxxxx@example.com</code>), because the
+          shop refuses an email that is already registered.</li>
+      </ul>
+
+      <h3><code>logger</code> – logging (<code>LoggerUtility</code>)</h3>
+      <p>Writes what each test does ("Clicked on Add to cart") into its own log file, using Log4j, and merges all of
+        them at the end of the run.</p>
+    </section>
+
+    <section id="resources">
+      <h2>4. <code>src/test/resources</code> – data and settings, no code</h2>
+      <table>
+        <tr><th>File</th><th>Purpose</th></tr>
+        <tr><td><code>GeneralConfiguration.xml</code></td><td>Base URL, browser, headless on/off, maximum wait in seconds.</td></tr>
+        <tr><td><code>testData/*.xml</code></td><td>One file per UI module, and <code>ApiData.xml</code> for the API tests. Each child of <code>&lt;dataSets&gt;</code> is one named
+          data set (for example <code>&lt;addToWishlist&gt;</code>) with inputs and expected messages.</td></tr>
+        <tr><td><code>log4j2.xml</code></td><td>Log format and the rule "one log file per test".</td></tr>
+        <tr><td><code>chaintest.properties</code></td><td>Settings of the HTML report: title, output file, dark theme.</td></tr>
+      </table>
+    </section>
+
+    <section id="life">
+      <h2>5. The life of one test</h2>
+      <p>Following <code>WishlistTest.removeProductFromWishlist</code> from start to end:</p>
+      <ol class="steps">
+        <li>TestNG finds the method through the suite and calls <code>TestBasePage</code>'s <code>@BeforeMethod</code>:
+          <code>BrowserFactory</code> starts Chrome (from <code>GeneralConfiguration.xml</code>) and the home page opens.</li>
+        <li>The test loads its data: <code>XmlDataLoader.loadDataSet("CartData.xml", "addToWishlist", ...)</code> gives
+          category <em>Books</em>, product <em>Health Book</em> and the expected message <em>"The wishlist is empty!"</em>.</li>
+        <li><strong>Precondition</strong> – <code>ShopFlows.addProductToWishlistAndOpenWishlist(...)</code> uses
+          <code>HeaderPage</code>, <code>CategoryPage</code>, <code>ProductPage</code>, <code>NotificationBar</code> and
+          <code>WishlistPage</code>, each acting through <code>HelperMethods</code> with waits.</li>
+        <li><strong>Action</strong> – <code>wishlistPage.removeProduct("Health Book")</code> ticks Remove, clicks
+          Update wishlist and waits for the page to reload.</li>
+        <li><strong>Checks</strong> – <code>Assert.assertEquals(...)</code> compares the page's message and the header
+          counter with the expected values.</li>
+        <li>TestNG calls <code>@AfterMethod</code>: a screenshot if the test failed, then the browser closes.</li>
+        <li>At the end, the results go to the HTML report, the logs and – on GitHub – the downloadable artifact.</li>
+      </ol>
+    </section>
+
+    <section id="where">
+      <h2>6. Where to change what</h2>
+      <table>
+        <tr><th>I want to…</th><th>Change</th></tr>
+        <tr><td>Fix a locator after the site changed</td><td>The page class in <code>pages</code>.</td></tr>
+        <tr><td>Change a product name or an expected message</td><td>The XML file in <code>testData</code>.</td></tr>
+        <tr><td>Add a test case</td><td>A new <code>@Test</code> method in the right class in <code>tests</code>, a data set in
+          its XML file, and a row in <code>TestCases.xlsx</code>.</td></tr>
+        <tr><td>Fix or add an API request</td><td><code>ShopApiClient</code> for paths and parameters, <code>ApiResponse</code> for
+          reading the answer, <code>ApiData.xml</code> for ids and messages.</td></tr>
+        <tr><td>Support a new page</td><td>A new class in <code>pages</code> that <code>extends BasePage</code>.</td></tr>
+        <tr><td>Run on Edge, or without a visible window</td><td><code>GeneralConfiguration.xml</code>, or
+          <code>-Dbrowser=edge</code> / <code>-Dheadless=true</code>.</td></tr>
+        <tr><td>Choose which tests run</td><td>The files in <code>Suites</code>, or the <code>groups</code> of a test.</td></tr>
+        <tr><td>See why a test failed</td><td><code>target/chaintest/Index.html</code>, <code>target/screenshots</code>,
+          <code>target/logs/suite</code>.</td></tr>
+      </table>
+    </section>
+
+    <section id="reading">
+      <h2>7. Suggested reading order</h2>
+      <ol>
+        <li><code>WishlistTest</code> – a short test class</li>
+        <li><code>ShopFlows</code></li>
+        <li><code>WishlistPage</code> and <code>HeaderPage</code></li>
+        <li><code>HelperMethods</code></li>
+        <li><code>TestBasePage</code></li>
+        <li><code>XmlDataLoader</code> together with <code>CartData.xml</code></li>
+        <li><code>CartApiTest</code>, then <code>ShopApiClient</code> and <code>ApiTestBase</code></li>
+      </ol>
+      <p>Following one test through these files covers about 80% of the framework.</p>
+    </section>
+
+    <section id="speech" class="speech">
+      <h2>8. Presentation speech</h2>
+      <p class="meta">About 5 minutes. Notes in <em>italics</em> say what to show on screen.</p>
+
+      <p><strong>Demo Web Shop – a UI and API test automation framework</strong></p>
+      <p>Good afternoon, everyone. Today I'll walk you through a UI and API automation framework I built for Demo Web Shop,
+        the sample e-commerce site Tricentis publishes for automation practice.</p>
+
+      <h3>What it covers</h3>
+      <p>I started the way we'd start any project: with test design. I wrote 37 UI test cases across seven modules –
+        registration, login, search, catalogue, cart, wishlist and checkout. They cover positive paths and negative ones:
+        field validation, wrong credentials, invalid quantities, terms of service not accepted, and order totals.
+        All 37 are automated, in Java 25 with Selenium 4 and TestNG.</p>
+      <p>On top of them there are 24 API tests, written with REST Assured. The shop has no public API, so they call the JSON
+        endpoints that its own pages use. They need no browser, so they give feedback much faster.</p>
+      <span class="stage">Show docs/TestCases.xlsx</span>
+
+      <h3>How it's built</h3>
+      <p>The framework is organised in layers, so that each piece of knowledge lives in exactly one place.</p>
+      <ul>
+        <li>At the top are the <strong>tests</strong>. They only say <em>what</em> we check. Every test class contains
+          only <code>@Test</code> methods, one per test case.</li>
+        <li>Below them are <strong>flows</strong>: shared journeys like "register a new user" or "add a product to the
+          cart". Many tests need them as preconditions, so they're written once.</li>
+        <li>Then the <strong>page objects</strong>, one class per page. They know <em>how</em> each page works: the
+          locators and the actions. Pages act and return values; only tests assert.</li>
+        <li>At the bottom, <strong>helper methods</strong> wrap every Selenium action in an explicit wait. There isn't a
+          single <code>Thread.sleep</code> in the project.</li>
+      </ul>
+      <p>Test data and expected messages are in XML files, not in the code, and settings like the browser or headless
+        mode are in one configuration file, overridable from the command line.</p>
+      <span class="stage">Show the folder structure in IntelliJ</span>
+
+      <h3>Life of one test</h3>
+      <p>Take "remove a product from the wishlist":</p>
+      <ol>
+        <li>Before the test, the base class starts a fresh browser through a browser factory: Chrome, Edge or Firefox.</li>
+        <li>The test loads its own copy of its data from XML.</li>
+        <li>A flow adds the product to the wishlist.</li>
+        <li>The page object removes it.</li>
+        <li>The test asserts the empty-wishlist message and the header counter.</li>
+        <li>After the test, the browser closes; on failure, a screenshot is attached to the HTML report.</li>
+      </ol>
+      <p>Every test creates its own user and its own cart, so tests are independent and can run in parallel.</p>
+
+      <h3>Reporting and CI</h3>
+      <p>Each run produces a ChainTest HTML report, a log per test, and screenshots of failures. The project is on
+        GitHub with a GitHub Actions pipeline: every push runs a smoke suite in headless Chrome, and the full regression
+        can be started on demand. The badge on the README shows the latest result.</p>
+      <span class="stage">Show the repository page and a green Actions run</span>
+
+      <h3>What I learned</h3>
+      <p>The most valuable part was the problems:</p>
+      <ul>
+        <li><strong>The one-page checkout loads each step in the background.</strong> Instead of guessing with sleeps,
+          I wait for the shop's own loading flag.</li>
+        <li><strong>Three tests passed locally but failed in CI.</strong> From the CI artifacts I found the cause:
+          buttons that submit a form reload the page, and on a faster machine the test read the old page. I fixed it
+          with a proper wait for the page reload.</li>
+        <li><strong>A code review made the framework more robust:</strong> shared steps moved into flows; the WebDriver
+          became thread-safe with <code>ThreadLocal</code>; each test gets its own copy of the data; the remaining
+          hard-coded messages moved to XML.</li>
+      </ul>
+
+      <h3>What's next</h3>
+      <ul>
+        <li>Use <code>BigDecimal</code> for money.</li>
+        <li>Turn the negative UI scenarios into data-driven tests with a <code>@DataProvider</code>.</li>
+        <li>Add cross-browser runs in CI.</li>
+      </ul>
+      <p><span class="stage" style="display:inline">To the mentor:</span> I'd especially value your feedback on the
+        architecture and on what you'd prioritise next.</p>
+      <p>Thank you. I'm happy to take questions.</p>
+
+      <h3>Tips for delivery</h3>
+      <ul>
+        <li>Have the IntelliJ project, the HTML report and the GitHub Actions page open before you start, so switching
+          screens takes seconds.</li>
+        <li>If you have time for a live demo, run <code>WishlistTest</code> alone: it takes under 30 seconds and shows
+          the browser working.</li>
+        <li>Likely questions are on the topics in "What I learned". Sections 5 and 6 of this guide cover the answers.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

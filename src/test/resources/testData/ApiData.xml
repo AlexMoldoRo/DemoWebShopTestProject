@@ -1,0 +1,125 @@
+<!-- Data for the API tests. The product, option, poll and country ids are the ones used by the shop. -->
+<dataSets>
+    <!-- Search -->
+    <searchExistingKeyword>
+        <keyword>computer</keyword>
+    </searchExistingKeyword>
+    <searchNoResults>
+        <keyword>zzzznotfound</keyword>
+    </searchNoResults>
+    <searchShortKeyword>
+        <keyword>co</keyword>
+    </searchShortKeyword>
+
+    <!-- Cart -->
+    <addFromList>
+        <productId>13</productId>
+        <quantity>1</quantity>
+        <expectedMessages>The product has been added to your shopping cart</expectedMessages>
+    </addFromList>
+    <unknownProduct>
+        <productId>999999</productId>
+        <quantity>1</quantity>
+        <expectedMessages>No product found with the specified ID</expectedMessages>
+    </unknownProduct>
+    <productWithOptionsFromList>
+        <productId>72</productId>
+        <quantity>1</quantity>
+        <expectedRedirect>/build-your-cheap-own-computer</expectedRedirect>
+    </productWithOptionsFromList>
+    <zeroQuantityFromList>
+        <productId>13</productId>
+        <quantity>0</quantity>
+        <expectedMessages>The minimum quantity allowed for purchase is 1.</expectedMessages>
+    </zeroQuantityFromList>
+    <addFromProductPage>
+        <productId>22</productId>
+        <productName>Health Book</productName>
+        <quantity>3</quantity>
+        <expectedMessages>The product has been added to your shopping cart</expectedMessages>
+    </addFromProductPage>
+    <invalidQuantity>
+        <productId>22</productId>
+        <invalidQuantities>0, -1, abc</invalidQuantities>
+        <expectedMessages>Quantity should be positive</expectedMessages>
+    </invalidQuantity>
+    <quantityOverMaximum>
+        <productId>22</productId>
+        <quantity>10001</quantity>
+        <expectedMessages>The maximum quantity allowed for purchase is 10000.</expectedMessages>
+    </quantityOverMaximum>
+    <severalAdds>
+        <productId>13</productId>
+        <productName>Computing and Internet</productName>
+        <quantity>1</quantity>
+        <secondQuantity>2</secondQuantity>
+        <secondProductId>45</secondProductId>
+        <secondProductName>Fiction</secondProductName>
+    </severalAdds>
+    <missingOptions>
+        <productId>72</productId>
+        <quantity>1</quantity>
+        <expectedMessages>Please select Processor, Please select RAM, Please select HDD</expectedMessages>
+    </missingOptions>
+    <paidOptions>
+        <productId>72</productId>
+        <productName>Build your own cheap computer</productName>
+        <quantity>1</quantity>
+        <!-- Processor Fast [+100.00], RAM 8 GB [+60.00], HDD 400 GB [+100.00] -->
+        <options>
+            <product_attribute_72_5_18>65</product_attribute_72_5_18>
+            <product_attribute_72_6_19>91</product_attribute_72_6_19>
+            <product_attribute_72_3_20>58</product_attribute_72_3_20>
+        </options>
+        <!-- 800.00 base price + 260.00 options -->
+        <expectedUnitPrice>1060.00</expectedUnitPrice>
+    </paidOptions>
+    <giftCardWithoutDetails>
+        <productId>2</productId>
+        <quantity>1</quantity>
+        <expectedMessages>Enter valid recipient name, Enter valid recipient email, Enter valid sender name, Enter valid sender email</expectedMessages>
+    </giftCardWithoutDetails>
+
+    <!-- Wishlist -->
+    <addToWishlist>
+        <productId>22</productId>
+        <quantity>1</quantity>
+        <expectedMessages>The product has been added to your wishlist</expectedMessages>
+    </addToWishlist>
+    <wishlistDisabled>
+        <productId>45</productId>
+        <quantity>1</quantity>
+        <expectedMessages>Wishlist is disabled for this product</expectedMessages>
+    </wishlistDisabled>
+
+    <!-- Newsletter and poll -->
+    <newsletterInvalidEmail>
+        <email>invalid-email</email>
+        <expectedMessages>Enter valid email</expectedMessages>
+    </newsletterInvalidEmail>
+    <newsletterEmptyEmail>
+        <email></email>
+        <expectedMessages>Enter valid email</expectedMessages>
+    </newsletterEmptyEmail>
+    <pollAsGuest>
+        <pollAnswerId>1</pollAnswerId>
+        <expectedMessages>Only registered users can vote.</expectedMessages>
+    </pollAsGuest>
+    <pollUnknownAnswer>
+        <pollAnswerId>999999</pollAnswerId>
+        <expectedMessages>No poll answer found with the specified id</expectedMessages>
+    </pollUnknownAnswer>
+
+    <!-- Checkout -->
+    <statesOfCanada>
+        <countryId>2</countryId>
+        <expectedStates>Alberta, British Columbia, Manitoba, New Brunswick, Newfoundland and Labrador, Northwest Territories, Nova Scotia, Nunavut, Ontario, Prince Edward Island, Quebec, Saskatchewan, Yukon Territory</expectedStates>
+    </statesOfCanada>
+    <statesOfUnknownCountry>
+        <countryId>99999</countryId>
+        <expectedStates>Other (Non US)</expectedStates>
+    </statesOfUnknownCountry>
+    <billingWithEmptyCart>
+        <expectedMessages>Your cart is empty</expectedMessages>
+    </billingWithEmptyCart>
+</dataSets>

@@ -13,6 +13,7 @@ on:
         options:
           - Suites/SmokeSuite.xml
           - Suites/RegressionSuite.xml
+          - Suites/ApiSuite.xml
         default: Suites/RegressionSuite.xml
 
 jobs:

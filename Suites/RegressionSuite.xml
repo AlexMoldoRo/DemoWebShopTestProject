@@ -3,8 +3,8 @@
 
 <suite name="RegressionSuite">
 
-    <!-- Every test class runs in its own thread; each class has its own browser. -->
-    <test name="RegressionSuite" parallel="classes" thread-count="7">
+    <!-- Test classes run in parallel, 5 at a time. Each UI test has its own browser; API tests do not open one. -->
+    <test name="RegressionSuite" parallel="classes" thread-count="5">
         <packages>
             <package name="tests.*"></package>
         </packages>

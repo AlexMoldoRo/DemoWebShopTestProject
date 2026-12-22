@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="ApiSuite">
+
+    <!-- API tests only, without a browser. Test methods run in parallel, 4 at a time. -->
+    <test name="ApiSuite" parallel="methods" thread-count="4">
+        <packages>
+            <package name="tests.api"></package>
+        </packages>
+    </test>
+
+</suite>
